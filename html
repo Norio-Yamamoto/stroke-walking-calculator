@@ -139,8 +139,50 @@
   .footnote { max-width: 640px; margin: 18px auto 0; font-size: 11.5px; color: #999; line-height: 1.7; }
   .footnote strong { color: #777; }
 
+  /* Predicted probability highlight in result card */
+  .prob-highlight {
+    display: flex; align-items: center; gap: 14px;
+    background: #F4F8FC; border: 1.5px solid #C0D9F0;
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 14px;
+  }
+  .prob-label { font-size: 12px; color: #666; line-height: 1.4; }
+  .prob-label strong { display: block; font-size: 11px; font-weight: 600; color: #999; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 2px; }
+  .prob-value { font-size: 36px; font-weight: 800; white-space: nowrap; }
+
+  /* Probability lookup table */
+  .prob-table-card {
+    background: #fff; border-radius: 14px; border: 1px solid #E5E7EB;
+    padding: 18px 20px; max-width: 640px; margin: 0 auto 14px;
+  }
+  .prob-table-title { font-size: 11px; font-weight: 600; letter-spacing: 0.07em; color: #999; text-transform: uppercase; margin-bottom: 4px; }
+  .prob-table-sub { font-size: 12px; color: #888; margin-bottom: 14px; }
+  .prob-table { width: 100%; border-collapse: collapse; }
+  .prob-table th {
+    font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase;
+    letter-spacing: 0.05em; text-align: center; padding: 8px 6px;
+    border-bottom: 1.5px solid #E5E7EB;
+  }
+  .prob-table td { padding: 10px 8px; text-align: center; border-bottom: 1px solid #F0F2F5; font-size: 14px; }
+  .prob-table tr:last-child td { border-bottom: none; }
+  .prob-table td.score-col { font-weight: 700; font-size: 18px; }
+  .prob-table td.prob-col { font-weight: 600; }
+  .prob-table td.bar-col { width: 44%; padding: 10px 12px; }
+  .mini-bar-track { height: 8px; background: #EEF1F4; border-radius: 4px; overflow: hidden; }
+  .mini-bar-fill { height: 100%; border-radius: 4px; }
+  .prob-table tr.active-row td { background: #EBF3FC; }
+  .prob-table tr.active-row td.score-col { color: #185FA5; }
+  .prob-table tr.active-row .prob-col { color: #185FA5; }
+  .prob-table tr.active-row .mini-bar-track { background: #C8DEF4; }
+  .active-badge {
+    display: inline-block; margin-left: 6px;
+    font-size: 10px; font-weight: 700; color: #fff;
+    background: #185FA5; border-radius: 4px; padding: 1px 6px;
+    vertical-align: middle;
+  }
+
   @media (max-width: 480px) {
     .item-btn { font-size: 10px; }
+    .prob-table td { font-size: 13px; }
   }
 </style>
 </head>
@@ -296,6 +338,13 @@
   <div class="score-display" id="score-display">0</div>
   <div class="score-unit" id="score-unit">/ 5 points</div>
   <div class="bar-track" id="bar-track"><div class="bar-fill" id="bar-fill"></div></div>
+  <div class="prob-highlight">
+    <div class="prob-value" id="prob-display" style="color:#185FA5;">—</div>
+    <div class="prob-label">
+      <strong>Predicted Probability</strong>
+      Achievement of independent walking within 180 days of stroke onset
+    </div>
+  </div>
   <div class="interp-text" id="interp-text"></div>
   <div class="interp-sub" id="interp-sub"></div>
   <div class="breakdown" id="breakdown">
@@ -305,6 +354,24 @@
     <div class="bd-item"><div class="bd-label">MMSE</div><div class="bd-val" id="bd-mmse">0</div></div>
     <div class="bd-item"><div class="bd-label">Motor-FIM</div><div class="bd-val" id="bd-fim">0</div></div>
   </div>
+</div>
+
+<!-- Probability lookup table -->
+<div class="prob-table-card">
+  <div class="prob-table-title">Predicted Probability by Score</div>
+  <div class="prob-table-sub">Probability of achieving independent walking within 180 days of stroke onset. The row corresponding to the current score is highlighted.</div>
+  <table class="prob-table">
+    <thead>
+      <tr>
+        <th>Score</th>
+        <th>Predicted Probability</th>
+        <th>Visual</th>
+        <th>Risk Group</th>
+      </tr>
+    </thead>
+    <tbody id="prob-table-body">
+    </tbody>
+  </table>
 </div>
 
 <div class="reference-card">
@@ -361,6 +428,31 @@
     toggle.classList.toggle('open', !isOpen);
   }
 
+  /* Predicted probability lookup table */
+  const probData = [
+    { score: 0, prob: 2.2,   group: 'Very low',  color: '#C0392B' },
+    { score: 1, prob: 6.0,   group: 'Low',       color: '#C0392B' },
+    { score: 2, prob: 29.7,  group: 'Moderate',  color: '#D07000' },
+    { score: 3, prob: 71.1,  group: 'Moderate',  color: '#D07000' },
+    { score: 4, prob: 92.5,  group: 'High',      color: '#0F6E56' },
+    { score: 5, prob: 100.0, group: 'Very high', color: '#0F6E56' },
+  ];
+
+  function buildProbTable() {
+    const tbody = document.getElementById('prob-table-body');
+    tbody.innerHTML = '';
+    probData.forEach(d => {
+      const tr = document.createElement('tr');
+      tr.id = 'prob-row-' + d.score;
+      tr.innerHTML =
+        '<td class="score-col">' + d.score + '</td>' +
+        '<td class="prob-col" style="color:' + d.color + ';">' + d.prob.toFixed(1) + '%</td>' +
+        '<td class="bar-col"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:' + d.prob + '%;background:' + d.color + ';"></div></div></td>' +
+        '<td style="font-size:12px;color:#666;">' + d.group + '</td>';
+      tbody.appendChild(tr);
+    });
+  }
+
   function updateScore() {
     const total = state.age + state.los + state.bbs + state.mmse + state.fim;
     const maxScore = 5;
@@ -371,23 +463,27 @@
     const bar = document.getElementById('bar-fill');
     bar.style.width = pct + '%';
 
-    let color, interp, sub;
+    const d = probData[total];
+    let interp, sub;
     if (total <= 1) {
-      color = '#C0392B';
       interp = 'Lower likelihood of independent walking';
       sub = 'Achievement of independent walking within 180 days is less likely. Intensive rehabilitation and multidisciplinary team intervention are recommended.';
     } else if (total <= 3) {
-      color = '#D07000';
       interp = 'Moderate likelihood of independent walking';
       sub = 'Set clear rehabilitation goals and perform regular reassessment throughout the admission.';
     } else {
-      color = '#0F6E56';
       interp = 'Higher likelihood of independent walking';
       sub = 'Continue targeted rehabilitation with independent ambulation as the primary discharge goal.';
     }
-    bar.style.background = color;
+    bar.style.background = d.color;
+
+    /* Predicted probability highlight */
+    const probEl = document.getElementById('prob-display');
+    probEl.textContent = d.prob.toFixed(1) + '%';
+    probEl.style.color = d.color;
+
     const interpEl = document.getElementById('interp-text');
-    interpEl.textContent = interp; interpEl.style.color = color;
+    interpEl.textContent = interp; interpEl.style.color = d.color;
     document.getElementById('interp-sub').textContent = sub;
 
     document.getElementById('bd-age').textContent = state.age + ' pt';
@@ -395,6 +491,27 @@
     document.getElementById('bd-bbs').textContent = state.bbs + ' pt';
     document.getElementById('bd-mmse').textContent = state.mmse + ' pt';
     document.getElementById('bd-fim').textContent = state.fim + ' pt';
+
+    /* Highlight active row in table */
+    probData.forEach(row => {
+      const tr = document.getElementById('prob-row-' + row.score);
+      if (!tr) return;
+      if (row.score === total) {
+        tr.classList.add('active-row');
+        /* Add "Current" badge if not already there */
+        const scoreCell = tr.querySelector('.score-col');
+        if (!scoreCell.querySelector('.active-badge')) {
+          const badge = document.createElement('span');
+          badge.className = 'active-badge';
+          badge.textContent = '▶ Current';
+          scoreCell.appendChild(badge);
+        }
+      } else {
+        tr.classList.remove('active-row');
+        const badge = tr.querySelector('.active-badge');
+        if (badge) badge.remove();
+      }
+    });
   }
 
   function resetAll() {
@@ -616,6 +733,7 @@
   buildBBSHelper();
   buildMMSEHelper();
   buildFIMHelper();
+  buildProbTable();
   updateScore();
 </script>
 </body>
