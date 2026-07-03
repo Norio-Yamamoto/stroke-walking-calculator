@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Walking Independence Prediction Score | Post-Stroke Rehabilitation</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    background: #F5F6F8; color: #1a1a1a; min-height: 100vh; padding: 24px 16px 48px;
+  }
+  .page-header { max-width: 640px; margin: 0 auto 24px; }
+  .page-header .tag {
+    display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: 0.07em;
+    color: #185FA5; background: #E6F1FB; border-radius: 4px; padding: 3px 10px;
+    margin-bottom: 10px; text-transform: uppercase;
+  }
+  .page-header h1 { font-size: 22px; font-weight: 700; color: #111; line-height: 1.35; margin-bottom: 6px; }
+  .page-header p { font-size: 13px; color: #666; line-height: 1.6; }
+  .card {
+    background: #fff; border-radius: 14px; border: 1px solid #E5E7EB;
+    padding: 20px; max-width: 640px; margin: 0 auto 14px;
+  }
+  .predictor-label {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.07em;
+    color: #999; text-transform: uppercase; margin-bottom: 6px;
+  }
+  .predictor-name { font-size: 15px; font-weight: 600; color: #111; margin-bottom: 4px; line-height: 1.4; }
+  .predictor-cutoff { font-size: 12px; color: #888; margin-bottom: 14px; }
+  .predictor-cutoff span { color: #185FA5; font-weight: 600; }
+
+  .slider-wrap { margin-top: 4px; }
+  .slider-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .slider-row input[type=range] {
+    flex: 1; -webkit-appearance: none; appearance: none;
+    height: 4px; background: #E5E7EB; border-radius: 2px; outline: none;
+  }
+  .slider-row input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%;
+    background: #185FA5; cursor: pointer; border: 2px solid #fff;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+  }
+  .slider-lim { font-size: 12px; color: #aaa; min-width: 28px; }
+  .slider-val-box { min-width: 50px; text-align: center; font-size: 24px; font-weight: 700; color: #111; }
+  .slider-point-note { font-size: 12px; color: #888; }
+  .slider-point-note span { color: #185FA5; font-weight: 600; }
+
+  /* Scoring helper toggle */
+  .helper-toggle {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 12px; padding: 7px 14px;
+    font-size: 13px; font-weight: 600; color: #185FA5;
+    background: #EBF3FC; border: 1.5px solid #C0D9F0;
+    border-radius: 8px; cursor: pointer; user-select: none;
+    transition: background 0.15s;
+  }
+  .helper-toggle:hover { background: #D5E9F8; }
+  .helper-toggle .arrow { font-size: 11px; transition: transform 0.2s; margin-left: 2px; }
+  .helper-toggle.open .arrow { transform: rotate(180deg); }
+  .helper-box {
+    display: none; margin-top: 12px; background: #F8FAFC;
+    border: 1px solid #DDE5EF; border-radius: 10px; overflow: hidden;
+  }
+  .helper-box.open { display: block; }
+
+  .scoring-note {
+    padding: 12px 14px 10px;
+    font-size: 12px; color: #555; line-height: 1.6;
+    border-bottom: 1px solid #E5EDF5;
+  }
+  .scoring-note strong { color: #111; }
+  .item-grid { display: flex; flex-direction: column; gap: 0; }
+  .item-row { padding: 12px 14px; border-bottom: 1px solid #EEF2F6; }
+  .item-row:last-child { border-bottom: none; }
+  .item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .item-num { color: #fff; font-weight: 700; font-size: 11px; background: #93A6BD; border-radius: 5px; padding: 2px 6px; flex-shrink: 0; }
+  .item-task { color: #111; font-weight: 600; font-size: 14px; flex: 1; }
+  .item-max { font-size: 11px; color: #999; white-space: nowrap; }
+  .item-instruction { font-size: 12px; color: #666; line-height: 1.5; margin-bottom: 8px; }
+  .item-sel { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+  .item-btn {
+    flex: 1; min-width: 28px; padding: 5px 2px; border-radius: 6px; border: 1.5px solid #D0D8E4;
+    background: #fff; font-size: 11px; font-weight: 700; color: #555;
+    cursor: pointer; transition: background 0.12s, border-color 0.12s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .item-btn:hover { background: #E6F1FB; border-color: #93BBE0; }
+  .item-btn.active { background: #185FA5; border-color: #185FA5; color: #fff; }
+  .item-def {
+    font-size: 12px; color: #444; line-height: 1.55;
+    background: #F4F8FC; border: 1px solid #DCE7F2; border-radius: 8px; padding: 9px 11px;
+  }
+  .item-def strong { color: #185FA5; }
+  .helper-total-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 14px; background: #EBF3FC; border-top: 1.5px solid #C0D9F0;
+  }
+  .helper-total-label { font-size: 13px; font-weight: 700; color: #185FA5; }
+  .helper-total-val { font-size: 22px; font-weight: 700; color: #185FA5; }
+  .apply-btn {
+    margin: 10px 14px 14px; width: calc(100% - 28px); padding: 10px;
+    font-size: 13px; font-weight: 600; color: #fff;
+    background: #185FA5; border: none; border-radius: 8px; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .apply-btn:hover { background: #14508A; }
+
+  .result-card {
+    background: #fff; border-radius: 14px; border: 1.5px solid #E5E7EB;
+    padding: 22px 22px 20px; max-width: 640px; margin: 0 auto 14px;
+  }
+  .result-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+  .result-title { font-size: 12px; font-weight: 600; letter-spacing: 0.07em; color: #999; text-transform: uppercase; }
+  .reset-link { font-size: 12px; color: #185FA5; font-weight: 600; cursor: pointer; user-select: none; }
+  .score-display { font-size: 48px; font-weight: 800; color: #111; line-height: 1; }
+  .score-unit { font-size: 14px; color: #999; margin-bottom: 14px; }
+  .bar-track { height: 10px; background: #EEF1F4; border-radius: 5px; overflow: hidden; margin-bottom: 14px; }
+  .bar-fill { height: 100%; width: 0%; border-radius: 5px; transition: width 0.25s, background 0.25s; }
+  .interp-text { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .interp-sub { font-size: 13px; color: #666; line-height: 1.6; margin-bottom: 14px; }
+  .breakdown {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+    padding-top: 14px; border-top: 1px solid #EEF1F4;
+  }
+  .bd-item { text-align: center; }
+  .bd-label { font-size: 10.5px; color: #999; margin-bottom: 4px; line-height: 1.3; min-height: 26px; }
+  .bd-val { font-size: 16px; font-weight: 700; color: #111; }
+
+  .reference-card {
+    max-width: 640px; margin: 18px auto 0; padding: 16px 20px;
+    background: #fff; border-radius: 14px; border: 1px solid #E5E7EB;
+  }
+  .reference-title { font-size: 11px; font-weight: 600; letter-spacing: 0.07em; color: #999; text-transform: uppercase; margin-bottom: 10px; }
+  .reference-card p { font-size: 12px; color: #555; line-height: 1.7; margin-bottom: 8px; }
+  .reference-card p:last-child { margin-bottom: 0; }
+  .reference-card strong { color: #333; }
+
+  .footnote { max-width: 640px; margin: 18px auto 0; font-size: 11.5px; color: #999; line-height: 1.7; }
+  .footnote strong { color: #777; }
+
+  /* Predicted probability highlight in result card */
+  .prob-highlight {
+    display: flex; align-items: center; gap: 14px;
+    background: #F4F8FC; border: 1.5px solid #C0D9F0;
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 14px;
+  }
+  .prob-label { font-size: 12px; color: #666; line-height: 1.4; }
+  .prob-label strong { display: block; font-size: 11px; font-weight: 600; color: #999; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 2px; }
+  .prob-value { font-size: 36px; font-weight: 800; white-space: nowrap; }
+
+  /* Probability lookup table */
+  .prob-table-card {
+    background: #fff; border-radius: 14px; border: 1px solid #E5E7EB;
+    padding: 18px 20px; max-width: 640px; margin: 0 auto 14px;
+  }
+  .prob-table-title { font-size: 11px; font-weight: 600; letter-spacing: 0.07em; color: #999; text-transform: uppercase; margin-bottom: 4px; }
+  .prob-table-sub { font-size: 12px; color: #888; margin-bottom: 14px; }
+  .prob-table { width: 100%; border-collapse: collapse; }
+  .prob-table th {
+    font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase;
+    letter-spacing: 0.05em; text-align: center; padding: 8px 6px;
+    border-bottom: 1.5px solid #E5E7EB;
+  }
+  .prob-table td { padding: 10px 8px; text-align: center; border-bottom: 1px solid #F0F2F5; font-size: 14px; }
+  .prob-table tr:last-child td { border-bottom: none; }
+  .prob-table td.score-col { font-weight: 700; font-size: 18px; }
+  .prob-table td.prob-col { font-weight: 600; }
+  .prob-table td.bar-col { width: 44%; padding: 10px 12px; }
+  .mini-bar-track { height: 8px; background: #EEF1F4; border-radius: 4px; overflow: hidden; }
+  .mini-bar-fill { height: 100%; border-radius: 4px; }
+  .prob-table tr.active-row td { background: #EBF3FC; }
+  .prob-table tr.active-row td.score-col { color: #185FA5; }
+  .prob-table tr.active-row .prob-col { color: #185FA5; }
+  .prob-table tr.active-row .mini-bar-track { background: #C8DEF4; }
+  .active-badge {
+    display: inline-block; margin-left: 6px;
+    font-size: 10px; font-weight: 700; color: #fff;
+    background: #185FA5; border-radius: 4px; padding: 1px 6px;
+    vertical-align: middle;
+  }
+
+  @media (max-width: 480px) {
+    .item-btn { font-size: 10px; }
+    .prob-table td { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <div class="tag">Clinical Prediction Model</div>
+  <h1>Walking Independence Prediction Score</h1>
+  <p>Post-stroke convalescent rehabilitation ward · Predicts achievement of independent walking within 180 days of stroke onset, based on 5 predictors assessed at admission. One point is assigned when a predictor meets its cut-off value, for a total score of 0–5.</p>
+</div>
+
+<!-- Predictor 1: Age -->
+<div class="card">
+  <div class="predictor-label">Predictor 1 / 5</div>
+  <div class="predictor-name">Age</div>
+  <div class="predictor-cutoff">Cut-off value: <span>73.0 years</span></div>
+  <div class="slider-wrap">
+    <div class="slider-row">
+      <span class="slider-lim">30</span>
+      <input type="range" id="age-slider" min="30" max="100" step="1" value="75" oninput="updateAge(this.value)">
+      <span class="slider-lim">100</span>
+    </div>
+    <div style="display:flex; align-items:center; justify-content:space-between;">
+      <div class="slider-val-box" id="age-val">75</div>
+      <div class="slider-point-note">Points: <span id="age-pts">0</span> / 1</div>
+    </div>
+  </div>
+</div>
+
+<!-- Predictor 2: Length of acute hospital stay -->
+<div class="card">
+  <div class="predictor-label">Predictor 2 / 5</div>
+  <div class="predictor-name">Length of acute hospital stay</div>
+  <div class="predictor-cutoff">Cut-off value: <span>37.0 days</span></div>
+  <div class="slider-wrap">
+    <div class="slider-row">
+      <span class="slider-lim">0</span>
+      <input type="range" id="los-slider" min="0" max="120" step="1" value="30" oninput="updateLOS(this.value)">
+      <span class="slider-lim">120</span>
+    </div>
+    <div style="display:flex; align-items:center; justify-content:space-between;">
+      <div class="slider-val-box" id="los-val">30</div>
+      <div class="slider-point-note">Points: <span id="los-pts">1</span> / 1</div>
+    </div>
+  </div>
+</div>
+
+<!-- Predictor 3: BBS -->
+<div class="card">
+  <div class="predictor-label">Predictor 3 / 5</div>
+  <div class="predictor-name">Berg Balance Scale (BBS) score</div>
+  <div class="predictor-cutoff">Cut-off value: <span>16.0 / 56</span></div>
+  <div class="slider-wrap">
+    <div class="slider-row">
+      <span class="slider-lim">0</span>
+      <input type="range" id="bbs-slider" min="0" max="56" step="1" value="20" oninput="updateBBS(this.value)">
+      <span class="slider-lim">56</span>
+    </div>
+    <div style="display:flex; align-items:center; justify-content:space-between;">
+      <div class="slider-val-box" id="bbs-val">20</div>
+      <div class="slider-point-note">Points: <span id="bbs-pts">1</span> / 1</div>
+    </div>
+  </div>
+
+  <div class="helper-toggle" id="bbs-toggle" onclick="toggleHelper('bbs')">
+    <span>Unsure of the BBS score? Score it item by item</span><span class="arrow">▼</span>
+  </div>
+  <div class="helper-box" id="bbs-helper">
+    <div class="scoring-note">
+      <strong>Scoring guide:</strong> For each item, select the score (0–4) that best matches the patient's performance, based on the official Berg Balance Scale criteria below.
+    </div>
+    <div class="item-grid" id="bbs-item-grid"></div>
+    <div class="helper-total-row">
+      <span class="helper-total-label">BBS total</span>
+      <span class="helper-total-val" id="bbs-helper-total">0 / 56</span>
+    </div>
+    <button class="apply-btn" onclick="applyBBS()">Apply this BBS score to the calculator</button>
+  </div>
+</div>
+
+<!-- Predictor 4: MMSE -->
+<div class="card">
+  <div class="predictor-label">Predictor 4 / 5</div>
+  <div class="predictor-name">Mini-Mental State Examination (MMSE) score</div>
+  <div class="predictor-cutoff">Cut-off value: <span>20.0 / 30</span></div>
+  <div class="slider-wrap">
+    <div class="slider-row">
+      <span class="slider-lim">0</span>
+      <input type="range" id="mmse-slider" min="0" max="30" step="1" value="24" oninput="updateMMSE(this.value)">
+      <span class="slider-lim">30</span>
+    </div>
+    <div style="display:flex; align-items:center; justify-content:space-between;">
+      <div class="slider-val-box" id="mmse-val">24</div>
+      <div class="slider-point-note">Points: <span id="mmse-pts">1</span> / 1</div>
+    </div>
+  </div>
+
+  <div class="helper-toggle" id="mmse-toggle" onclick="toggleHelper('mmse')">
+    <span>Unsure of the MMSE score? Score it item by item</span><span class="arrow">▼</span>
+  </div>
+  <div class="helper-box" id="mmse-helper">
+    <div class="scoring-note">
+      <strong>Scoring guide:</strong> For each item, select the number of points the patient achieved, based on the standard Mini-Mental State Examination protocol below.
+    </div>
+    <div class="item-grid" id="mmse-item-grid"></div>
+    <div class="helper-total-row">
+      <span class="helper-total-label">MMSE total</span>
+      <span class="helper-total-val" id="mmse-helper-total">0 / 30</span>
+    </div>
+    <button class="apply-btn" onclick="applyMMSE()">Apply this MMSE score to the calculator</button>
+  </div>
+</div>
+
+<!-- Predictor 5: Motor-FIM -->
+<div class="card">
+  <div class="predictor-label">Predictor 5 / 5</div>
+  <div class="predictor-name">Motor-FIM score</div>
+  <div class="predictor-cutoff">Cut-off value: <span>34.0 / 91</span></div>
+  <div class="slider-wrap">
+    <div class="slider-row">
+      <span class="slider-lim">13</span>
+      <input type="range" id="fim-slider" min="13" max="91" step="1" value="40" oninput="updateFIM(this.value)">
+      <span class="slider-lim">91</span>
+    </div>
+    <div style="display:flex; align-items:center; justify-content:space-between;">
+      <div class="slider-val-box" id="fim-val">40</div>
+      <div class="slider-point-note">Points: <span id="fim-pts">1</span> / 1</div>
+    </div>
+  </div>
+
+  <div class="helper-toggle" id="fim-toggle" onclick="toggleHelper('fim')">
+    <span>Unsure of the Motor-FIM score? Score it item by item</span><span class="arrow">▼</span>
+  </div>
+  <div class="helper-box" id="fim-helper">
+    <div class="scoring-note">
+      <strong>Scoring guide:</strong> For each of the 13 motor items, select the level (1 Total assistance – 7 Complete independence) that best matches the patient's performance.
+    </div>
+    <div class="item-grid" id="fim-item-grid"></div>
+    <div class="helper-total-row">
+      <span class="helper-total-label">Motor-FIM total</span>
+      <span class="helper-total-val" id="fim-helper-total">13 / 91</span>
+    </div>
+    <button class="apply-btn" onclick="applyFIM()">Apply this Motor-FIM score to the calculator</button>
+  </div>
+</div>
+
+<!-- Result -->
+<div class="result-card">
+  <div class="result-header">
+    <div class="result-title">Predicted score</div>
+    <div class="reset-link" onclick="resetAll()">Reset</div>
+  </div>
+  <div class="score-display" id="score-display">0</div>
+  <div class="score-unit" id="score-unit">/ 5 points</div>
+  <div class="bar-track" id="bar-track"><div class="bar-fill" id="bar-fill"></div></div>
+  <div class="prob-highlight">
+    <div class="prob-value" id="prob-display" style="color:#185FA5;">—</div>
+    <div class="prob-label">
+      <strong>Predicted Probability</strong>
+      Achievement of independent walking within 180 days of stroke onset
+    </div>
+  </div>
+  <div class="interp-text" id="interp-text"></div>
+  <div class="interp-sub" id="interp-sub"></div>
+  <div class="breakdown" id="breakdown">
+    <div class="bd-item"><div class="bd-label">Age</div><div class="bd-val" id="bd-age">0</div></div>
+    <div class="bd-item"><div class="bd-label">Acute LOS</div><div class="bd-val" id="bd-los">0</div></div>
+    <div class="bd-item"><div class="bd-label">BBS</div><div class="bd-val" id="bd-bbs">0</div></div>
+    <div class="bd-item"><div class="bd-label">MMSE</div><div class="bd-val" id="bd-mmse">0</div></div>
+    <div class="bd-item"><div class="bd-label">Motor-FIM</div><div class="bd-val" id="bd-fim">0</div></div>
+  </div>
+</div>
+
+<!-- Probability lookup table -->
+<div class="prob-table-card">
+  <div class="prob-table-title">Predicted Probability by Score</div>
+  <div class="prob-table-sub">Probability of achieving independent walking within 180 days of stroke onset. The row corresponding to the current score is highlighted.</div>
+  <table class="prob-table">
+    <thead>
+      <tr>
+        <th>Score</th>
+        <th>Predicted Probability</th>
+        <th>Visual</th>
+        <th>Risk Group</th>
+      </tr>
+    </thead>
+    <tbody id="prob-table-body">
+    </tbody>
+  </table>
+</div>
+
+<div class="reference-card">
+  <div class="reference-title">Source instruments</div>
+  <p><strong>Berg Balance Scale (BBS):</strong> Berg K, Wood-Dauphinee S, Williams JI, Gayton D. Measuring balance in the elderly: preliminary development of an instrument. <em>Physiotherapy Canada.</em> 1989;41(6):304–311.</p>
+  <p><strong>Mini-Mental State Examination (MMSE):</strong> Folstein MF, Folstein SE, McHugh PR. "Mini-mental state": a practical method for grading the cognitive state of patients for the clinician. <em>J Psychiatr Res.</em> 1975;12(3):189–198.</p>
+  <p><strong>Functional Independence Measure (FIM):</strong> Keith RA, Granger CV, Hamilton BB, Sherwin FS. The functional independence measure: a new tool for rehabilitation. <em>Adv Clin Rehabil.</em> 1987;1:6–18.</p>
+</div>
+
+<div class="footnote">
+  <strong>Note:</strong> This calculator applies a simple additive scoring model based on the cut-off values above. One point is assigned when age and length of acute hospital stay are below their respective cut-offs, and when BBS, MMSE, and Motor-FIM are at or above their respective cut-offs. This tool is intended for educational and research reference only and does not replace clinical judgment by the treating physician and rehabilitation team.
+</div>
+
+<script>
+  const state = { age: 0, los: 1, bbs: 1, mmse: 1, fim: 1 };
+
+  /* ===================== Predictor sliders ===================== */
+  function updateAge(v) {
+    document.getElementById('age-val').textContent = v;
+    state.age = (Number(v) < 73) ? 1 : 0;
+    document.getElementById('age-pts').textContent = state.age;
+    updateScore();
+  }
+  function updateLOS(v) {
+    document.getElementById('los-val').textContent = v;
+    state.los = (Number(v) < 37) ? 1 : 0;
+    document.getElementById('los-pts').textContent = state.los;
+    updateScore();
+  }
+  function updateBBS(v) {
+    document.getElementById('bbs-val').textContent = v;
+    state.bbs = (Number(v) >= 16) ? 1 : 0;
+    document.getElementById('bbs-pts').textContent = state.bbs;
+    updateScore();
+  }
+  function updateMMSE(v) {
+    document.getElementById('mmse-val').textContent = v;
+    state.mmse = (Number(v) >= 20) ? 1 : 0;
+    document.getElementById('mmse-pts').textContent = state.mmse;
+    updateScore();
+  }
+  function updateFIM(v) {
+    document.getElementById('fim-val').textContent = v;
+    state.fim = (Number(v) >= 34) ? 1 : 0;
+    document.getElementById('fim-pts').textContent = state.fim;
+    updateScore();
+  }
+
+  function toggleHelper(type) {
+    const box = document.getElementById(type + '-helper');
+    const toggle = document.getElementById(type + '-toggle');
+    const isOpen = box.classList.contains('open');
+    box.classList.toggle('open', !isOpen);
+    toggle.classList.toggle('open', !isOpen);
+  }
+
+  /* Predicted probability lookup table */
+  const probData = [
+    { score: 0, prob: 2.2,   group: 'Very low',  color: '#C0392B' },
+    { score: 1, prob: 6.0,   group: 'Low',       color: '#C0392B' },
+    { score: 2, prob: 29.7,  group: 'Moderate',  color: '#D07000' },
+    { score: 3, prob: 71.1,  group: 'Moderate',  color: '#D07000' },
+    { score: 4, prob: 92.5,  group: 'High',      color: '#0F6E56' },
+    { score: 5, prob: 100.0, group: 'Very high', color: '#0F6E56' },
+  ];
+
+  function buildProbTable() {
+    const tbody = document.getElementById('prob-table-body');
+    tbody.innerHTML = '';
+    probData.forEach(d => {
+      const tr = document.createElement('tr');
+      tr.id = 'prob-row-' + d.score;
+      tr.innerHTML =
+        '<td class="score-col">' + d.score + '</td>' +
+        '<td class="prob-col" style="color:' + d.color + ';">' + d.prob.toFixed(1) + '%</td>' +
+        '<td class="bar-col"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:' + d.prob + '%;background:' + d.color + ';"></div></div></td>' +
+        '<td style="font-size:12px;color:#666;">' + d.group + '</td>';
+      tbody.appendChild(tr);
+    });
+  }
+
+  function updateScore() {
+    const total = state.age + state.los + state.bbs + state.mmse + state.fim;
+    const maxScore = 5;
+
+    document.getElementById('score-display').textContent = total;
+
+    const pct = Math.round((total / maxScore) * 100);
+    const bar = document.getElementById('bar-fill');
+    bar.style.width = pct + '%';
+
+    const d = probData[total];
+    let interp, sub;
+    if (total <= 1) {
+      interp = 'Lower likelihood of independent walking';
+      sub = 'Achievement of independent walking within 180 days is less likely. Intensive rehabilitation and multidisciplinary team intervention are recommended.';
+    } else if (total <= 3) {
+      interp = 'Moderate likelihood of independent walking';
+      sub = 'Set clear rehabilitation goals and perform regular reassessment throughout the admission.';
+    } else {
+      interp = 'Higher likelihood of independent walking';
+      sub = 'Continue targeted rehabilitation with independent ambulation as the primary discharge goal.';
+    }
+    bar.style.background = d.color;
+
+    /* Predicted probability highlight */
+    const probEl = document.getElementById('prob-display');
+    probEl.textContent = d.prob.toFixed(1) + '%';
+    probEl.style.color = d.color;
+
+    const interpEl = document.getElementById('interp-text');
+    interpEl.textContent = interp; interpEl.style.color = d.color;
+    document.getElementById('interp-sub').textContent = sub;
+
+    document.getElementById('bd-age').textContent = state.age + ' pt';
+    document.getElementById('bd-los').textContent = state.los + ' pt';
+    document.getElementById('bd-bbs').textContent = state.bbs + ' pt';
+    document.getElementById('bd-mmse').textContent = state.mmse + ' pt';
+    document.getElementById('bd-fim').textContent = state.fim + ' pt';
+
+    /* Highlight active row in table */
+    probData.forEach(row => {
+      const tr = document.getElementById('prob-row-' + row.score);
+      if (!tr) return;
+      if (row.score === total) {
+        tr.classList.add('active-row');
+        /* Add "Current" badge if not already there */
+        const scoreCell = tr.querySelector('.score-col');
+        if (!scoreCell.querySelector('.active-badge')) {
+          const badge = document.createElement('span');
+          badge.className = 'active-badge';
+          badge.textContent = '▶ Current';
+          scoreCell.appendChild(badge);
+        }
+      } else {
+        tr.classList.remove('active-row');
+        const badge = tr.querySelector('.active-badge');
+        if (badge) badge.remove();
+      }
+    });
+  }
+
+  function resetAll() {
+    document.getElementById('age-slider').value = 75; updateAge(75);
+    document.getElementById('los-slider').value = 30; updateLOS(30);
+    document.getElementById('bbs-slider').value = 20; updateBBS(20);
+    document.getElementById('mmse-slider').value = 24; updateMMSE(24);
+    document.getElementById('fim-slider').value = 40; updateFIM(40);
+    bbsScores.fill(0);
+    document.getElementById('bbs-item-grid').innerHTML = '';
+    buildBBSHelper();
+    mmseScores = mmseItems.map(() => 0);
+    document.getElementById('mmse-item-grid').innerHTML = '';
+    buildMMSEHelper();
+    fimScores.fill(1);
+    document.getElementById('fim-item-grid').innerHTML = '';
+    buildFIMHelper();
+  }
+
+  /* ===================== Generic helper builder ===================== */
+  function buildScoredHelper(opts) {
+    // opts: { gridId, items, scoresArray, levelsDesc, totalId, totalMax, defaultValue, descending }
+    const grid = document.getElementById(opts.gridId);
+    opts.items.forEach((item, i) => {
+      const row = document.createElement('div');
+      row.className = 'item-row';
+
+      const head = document.createElement('div');
+      head.className = 'item-head';
+      head.innerHTML = '<span style="display:flex; align-items:baseline; gap:8px;"><span class="item-num">' + (i + 1) + '</span><span class="item-task">' + item.task + '</span></span>' +
+        '<span class="item-max">max ' + item.max + '</span>';
+      row.appendChild(head);
+
+      if (item.instruction) {
+        const instr = document.createElement('div');
+        instr.className = 'item-instruction';
+        instr.textContent = item.instruction;
+        row.appendChild(instr);
+      }
+
+      const btns = document.createElement('div');
+      btns.className = 'item-sel';
+
+      const defBox = document.createElement('div');
+      defBox.className = 'item-def';
+      const hasDef = !!item.levels;
+
+      function renderDef(v) {
+        if (hasDef && item.levels[v] !== undefined) {
+          defBox.innerHTML = '<strong>' + v + ':</strong> ' + item.levels[v];
+          defBox.style.display = 'block';
+        } else {
+          defBox.style.display = 'none';
+        }
+      }
+
+      const values = [];
+      for (let v = item.max; v >= item.min; v--) values.push(v);
+      values.forEach(v => {
+        const btn = document.createElement('button');
+        btn.className = 'item-btn';
+        btn.textContent = v;
+        if (v === opts.scoresArray[i]) btn.classList.add('active');
+        btn.onclick = () => {
+          btns.querySelectorAll('.item-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          opts.scoresArray[i] = v;
+          renderDef(v);
+          updateHelperTotal(opts);
+        };
+        btns.appendChild(btn);
+      });
+
+      renderDef(opts.scoresArray[i]);
+      row.appendChild(btns);
+      if (hasDef) row.appendChild(defBox);
+      grid.appendChild(row);
+    });
+    updateHelperTotal(opts);
+  }
+
+  function updateHelperTotal(opts) {
+    const total = opts.scoresArray.reduce((a, b) => a + b, 0);
+    document.getElementById(opts.totalId).textContent = total + ' / ' + opts.totalMax;
+  }
+
+  /* ===================== BBS item-by-item scoring ===================== */
+  const bbsItems = [
+    { task: 'Sitting to standing', min: 0, max: 4,
+      instruction: 'Please stand up. Try not to use your hand for support.',
+      levels: { 4: 'Able to stand without using hands and stabilize independently.', 3: 'Able to stand independently using hands.', 2: 'Able to stand using hands after several tries.', 1: 'Needs minimal aid to stand or to stabilize.', 0: 'Needs moderate or maximal assistance to stand.' } },
+    { task: 'Standing unsupported', min: 0, max: 4,
+      instruction: 'Please stand for 2 minutes without holding on.',
+      levels: { 4: 'Able to stand safely for 2 minutes.', 3: 'Able to stand 2 minutes with supervision.', 2: 'Able to stand 30 seconds unsupported.', 1: 'Needs several tries to stand 30 seconds unsupported.', 0: 'Unable to stand 30 seconds unassisted.' } },
+    { task: 'Sitting unsupported, feet on floor', min: 0, max: 4,
+      instruction: 'Please sit with arms folded for 2 minutes.',
+      levels: { 4: 'Able to sit safely and securely for 2 minutes.', 3: 'Able to sit 2 minutes under supervision.', 2: 'Able to sit 30 seconds.', 1: 'Able to sit 10 seconds.', 0: 'Unable to sit without support for 10 seconds.' } },
+    { task: 'Standing to sitting', min: 0, max: 4,
+      instruction: 'Please sit down.',
+      levels: { 4: 'Sits safely with minimal use of hands.', 3: 'Controls descent by using hands.', 2: 'Uses back of legs against the chair to control descent.', 1: 'Sits independently but has uncontrolled descent.', 0: 'Needs assistance to sit.' } },
+    { task: 'Transfers', min: 0, max: 4,
+      instruction: 'Arrange chairs for a pivot transfer. Ask the patient to transfer one way toward a seat with armrests and one way toward a seat without armrests.',
+      levels: { 4: 'Able to transfer safely with minor use of hands.', 3: 'Able to transfer safely, definite need of hands.', 2: 'Able to transfer with verbal cueing and/or supervision.', 1: 'Needs one person to assist.', 0: 'Needs two people to assist or supervise to be safe.' } },
+    { task: 'Standing unsupported with eyes closed', min: 0, max: 4,
+      instruction: 'Please close your eyes and stand still for 10 seconds.',
+      levels: { 4: 'Able to stand 10 seconds safely.', 3: 'Able to stand 10 seconds with supervision.', 2: 'Able to stand 3 seconds.', 1: 'Unable to keep eyes closed for 3 seconds but stays steady.', 0: 'Needs help to keep from falling.' } },
+    { task: 'Standing unsupported with feet together', min: 0, max: 4,
+      instruction: 'Place your feet together and stand without holding on.',
+      levels: { 4: 'Able to place feet together independently and stand 1 minute safely.', 3: 'Able to place feet together independently and stand 1 minute with supervision.', 2: 'Able to place feet together independently but unable to hold for 30 seconds.', 1: 'Needs help to attain position but able to stand 15 seconds with feet together.', 0: 'Needs help to attain position and unable to hold for 15 seconds.' } },
+    { task: 'Reaching forward with outstretched arm while standing', min: 0, max: 4,
+      instruction: 'Lift the arm to 90°. Stretch out the fingers and reach as far forward as possible.',
+      levels: { 4: 'Can reach forward confidently more than 25 cm.', 3: 'Can reach forward more than 12 cm safely.', 2: 'Can reach forward more than 5 cm safely.', 1: 'Reaches forward but needs supervision.', 0: 'Loses balance while trying / requires external support.' } },
+    { task: 'Picking up object from the floor', min: 0, max: 4,
+      instruction: 'Pick up the object (e.g., a slipper) placed in front of the feet.',
+      levels: { 4: 'Able to pick up the slipper safely and easily.', 3: 'Able to pick up the slipper but needs supervision.', 2: 'Unable to pick up but reaches 2–5 cm from the slipper and keeps balance independently.', 1: 'Unable to pick up and needs supervision while trying.', 0: 'Unable to try / needs assistance to prevent loss of balance or falling.' } },
+    { task: 'Turning to look behind over left and right shoulders', min: 0, max: 4,
+      instruction: 'Turn to look directly behind over the left shoulder, then repeat to the right.',
+      levels: { 4: 'Looks behind from both sides and weight shifts well.', 3: 'Looks behind on one side only, less weight shift on the other.', 2: 'Turns sideways only but maintains balance.', 1: 'Needs supervision when turning.', 0: 'Needs assistance to keep from losing balance or falling.' } },
+    { task: 'Turning 360 degrees', min: 0, max: 4,
+      instruction: 'Turn completely around in a full circle, pause, then turn a full circle in the other direction.',
+      levels: { 4: 'Able to turn 360° safely in 4 seconds or less, both directions.', 3: 'Able to turn 360° safely on one side only in 4 seconds or less.', 2: 'Able to turn 360° safely but slowly.', 1: 'Needs close supervision or verbal cueing.', 0: 'Needs assistance while turning.' } },
+    { task: 'Placing alternate foot on stool while standing unsupported', min: 0, max: 4,
+      instruction: 'Place each foot alternately on the stool/step, four touches per foot.',
+      levels: { 4: 'Able to stand independently and safely and complete 8 steps in 20 seconds.', 3: 'Able to stand independently and complete 8 steps in more than 20 seconds.', 2: 'Able to complete 4 steps without aid, with supervision.', 1: 'Able to complete more than 2 steps, needs minimal assistance.', 0: 'Needs assistance to keep from falling / unable to try.' } },
+    { task: 'Standing unsupported, one foot in front', min: 0, max: 4,
+      instruction: 'Place one foot directly in front of the other (tandem stance), or step far enough that the heel of the forward foot is ahead of the toes of the other foot.',
+      levels: { 4: 'Able to place foot in tandem independently and hold 30 seconds.', 3: 'Able to place foot ahead independently and hold 30 seconds.', 2: 'Able to take a small step independently and hold 30 seconds.', 1: 'Needs help to step but can hold 15 seconds.', 0: 'Loses balance while stepping or standing.' } },
+    { task: 'Standing on one leg', min: 0, max: 4,
+      instruction: 'Stand on one leg as long as possible without holding on.',
+      levels: { 4: 'Able to lift the leg independently and hold more than 10 seconds.', 3: 'Able to lift the leg independently and hold 5–10 seconds.', 2: 'Able to lift the leg independently and hold 3 seconds or more.', 1: 'Tries to lift the leg, unable to hold 3 seconds, but remains standing independently.', 0: 'Unable to try / needs assistance to prevent a fall.' } },
+  ];
+  const bbsScores = new Array(bbsItems.length).fill(0);
+
+  function buildBBSHelper() {
+    buildScoredHelper({ gridId: 'bbs-item-grid', items: bbsItems, scoresArray: bbsScores, totalId: 'bbs-helper-total', totalMax: 56 });
+  }
+  function applyBBS() {
+    const total = bbsScores.reduce((a, b) => a + b, 0);
+    document.getElementById('bbs-slider').value = total;
+    updateBBS(total);
+    toggleHelper('bbs');
+  }
+
+  /* ===================== MMSE item-by-item scoring ===================== */
+  const mmseItems = [
+    { task: 'Orientation to time', min: 0, max: 5,
+      instruction: 'Ask: What is the year? Season? Month? Date? Day of the week? Score 1 point for each correct response.' },
+    { task: 'Orientation to place', min: 0, max: 5,
+      instruction: 'Ask: What country/state? County? Town or city? Hospital/building? Floor? Score 1 point for each correct response.' },
+    { task: 'Registration', min: 0, max: 3,
+      instruction: 'Name 3 unrelated objects (e.g., apple, table, penny) clearly and slowly. Ask the patient to repeat all 3. Score 1 point for each correct on the first attempt.' },
+    { task: 'Attention and calculation', min: 0, max: 5,
+      instruction: 'Ask the patient to subtract 7 from 100 and continue subtracting 7 from each subsequent answer (5 subtractions). Alternative: spell "WORLD" backwards. Score 1 point per correct subtraction/letter.' },
+    { task: 'Recall', min: 0, max: 3,
+      instruction: 'Ask the patient to recall the 3 objects named earlier in the registration item. Score 1 point for each correct.' },
+    { task: 'Naming', min: 0, max: 2,
+      instruction: 'Show a wristwatch and a pencil; ask the patient to name each. Score 1 point for each correct.' },
+    { task: 'Repetition', min: 0, max: 1,
+      instruction: 'Ask the patient to repeat: "No ifs, ands, or buts." Score 1 point if repeated exactly.' },
+    { task: '3-stage command', min: 0, max: 3,
+      instruction: 'Give a 3-stage command: "Take this paper in your right hand, fold it in half, and put it on the floor." Score 1 point for each step correctly performed.' },
+    { task: 'Reading', min: 0, max: 1,
+      instruction: 'Show the written instruction "CLOSE YOUR EYES" and ask the patient to read it and do what it says. Score 1 point if the eyes close.' },
+    { task: 'Writing', min: 0, max: 1,
+      instruction: 'Ask the patient to write a sentence spontaneously. Score 1 point if the sentence has a subject and a verb and makes sense.' },
+    { task: 'Visuoconstruction (copying)', min: 0, max: 1,
+      instruction: 'Ask the patient to copy a design of two intersecting pentagons. Score 1 point if all 10 angles are present and the intersection forms a quadrangle.' },
+  ];
+  let mmseScores = mmseItems.map(() => 0);
+
+  function buildMMSEHelper() {
+    buildScoredHelper({ gridId: 'mmse-item-grid', items: mmseItems, scoresArray: mmseScores, totalId: 'mmse-helper-total', totalMax: 30 });
+  }
+  function applyMMSE() {
+    const total = mmseScores.reduce((a, b) => a + b, 0);
+    document.getElementById('mmse-slider').value = total;
+    updateMMSE(total);
+    toggleHelper('mmse');
+  }
+
+  /* ===================== Motor-FIM item-by-item scoring ===================== */
+  const fimLevels = {
+    7: 'Complete independence — performs safely, in reasonable time, without modification, assistive devices, or aids.',
+    6: 'Modified independence — requires an assistive device, more than reasonable time, or has safety considerations, but no physical assistance.',
+    5: 'Supervision/setup — requires standby supervision, cueing, or setup, with no hands-on physical assistance (patient performs 100% of the task).',
+    4: 'Minimal assistance — patient performs 75% or more of the task, with hands-on contact assistance.',
+    3: 'Moderate assistance — patient performs 50%–74% of the task.',
+    2: 'Maximal assistance — patient performs 25%–49% of the task.',
+    1: 'Total assistance — patient performs less than 25% of the task.'
+  };
+  const fimItems = [
+    { task: 'Eating', min: 1, max: 7, levels: fimLevels },
+    { task: 'Grooming', min: 1, max: 7, levels: fimLevels },
+    { task: 'Bathing', min: 1, max: 7, levels: fimLevels },
+    { task: 'Dressing — upper body', min: 1, max: 7, levels: fimLevels },
+    { task: 'Dressing — lower body', min: 1, max: 7, levels: fimLevels },
+    { task: 'Toileting', min: 1, max: 7, levels: fimLevels },
+    { task: 'Bladder management', min: 1, max: 7, levels: fimLevels },
+    { task: 'Bowel management', min: 1, max: 7, levels: fimLevels },
+    { task: 'Transfers — bed/chair/wheelchair', min: 1, max: 7, levels: fimLevels },
+    { task: 'Transfers — toilet', min: 1, max: 7, levels: fimLevels },
+    { task: 'Transfers — tub/shower', min: 1, max: 7, levels: fimLevels },
+    { task: 'Locomotion — walk/wheelchair', min: 1, max: 7, levels: fimLevels },
+    { task: 'Locomotion — stairs', min: 1, max: 7, levels: fimLevels },
+  ];
+  const fimScores = new Array(fimItems.length).fill(1);
+
+  function buildFIMHelper() {
+    buildScoredHelper({ gridId: 'fim-item-grid', items: fimItems, scoresArray: fimScores, totalId: 'fim-helper-total', totalMax: 91 });
+  }
+  function applyFIM() {
+    const total = fimScores.reduce((a, b) => a + b, 0);
+    document.getElementById('fim-slider').value = total;
+    updateFIM(total);
+    toggleHelper('fim');
+  }
+
+  /* ===================== Init ===================== */
+  buildBBSHelper();
+  buildMMSEHelper();
+  buildFIMHelper();
+  buildProbTable();
+  updateScore();
+</script>
+</body>
+</html>
