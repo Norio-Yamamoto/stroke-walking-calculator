@@ -180,6 +180,15 @@
     vertical-align: middle;
   }
 
+  /* BRS stage buttons */
+  .brs-btn {
+    padding: 9px 4px; border-radius: 8px; border: 1.5px solid #D0D8E4;
+    background: #fff; font-size: 13px; font-weight: 600; color: #555;
+    cursor: pointer; transition: background 0.12s, border-color 0.12s; text-align: center;
+  }
+  .brs-btn:hover { background: #E6F1FB; border-color: #93BBE0; }
+  .brs-btn.active { background: #185FA5; border-color: #185FA5; color: #fff; }
+
   @media (max-width: 480px) {
     .item-btn { font-size: 10px; }
     .prob-table td { font-size: 13px; }
@@ -191,14 +200,14 @@
 <div class="page-header">
   <div class="tag">Clinical Prediction Model</div>
   <h1>Walking Independence Prediction Score</h1>
-  <p>Post-stroke convalescent rehabilitation ward · Predicts achievement of independent walking within 180 days of stroke onset, based on 5 predictors assessed at admission. One point is assigned when a predictor meets its cut-off value, for a total score of 0–5.</p>
+  <p>Post-stroke convalescent rehabilitation ward · Predicts achievement of independent walking within 180 days of stroke onset, based on 7 predictors assessed at admission. One point is assigned when a predictor meets its cut-off criterion, for a total score of 0–7.</p>
 </div>
 
 <!-- Predictor 1: Age -->
 <div class="card">
-  <div class="predictor-label">Predictor 1 / 5</div>
+  <div class="predictor-label">Predictor 1 / 7</div>
   <div class="predictor-name">Age</div>
-  <div class="predictor-cutoff">Cut-off value: <span>73.0 years</span></div>
+  <div class="predictor-cutoff">Criterion for 1 point: <span>&lt; 75 years</span></div>
   <div class="slider-wrap">
     <div class="slider-row">
       <span class="slider-lim">30</span>
@@ -212,29 +221,33 @@
   </div>
 </div>
 
-<!-- Predictor 2: Length of acute hospital stay -->
+<!-- Predictor 2: BRS lower extremity -->
 <div class="card">
-  <div class="predictor-label">Predictor 2 / 5</div>
-  <div class="predictor-name">Length of acute hospital stay</div>
-  <div class="predictor-cutoff">Cut-off value: <span>37.0 days</span></div>
-  <div class="slider-wrap">
-    <div class="slider-row">
-      <span class="slider-lim">0</span>
-      <input type="range" id="los-slider" min="0" max="120" step="1" value="30" oninput="updateLOS(this.value)">
-      <span class="slider-lim">120</span>
+  <div class="predictor-label">Predictor 2 / 7</div>
+  <div class="predictor-name">Brunnstrom Recovery Stage (BRS), lower extremity</div>
+  <div class="predictor-cutoff">Criterion for 1 point: <span>Stage IV, V, or VI</span></div>
+  <div style="margin-top:10px;">
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px;" id="brs-buttons">
+      <button class="brs-btn" data-stage="1" onclick="selectBRS(1)">Stage I</button>
+      <button class="brs-btn" data-stage="2" onclick="selectBRS(2)">Stage II</button>
+      <button class="brs-btn" data-stage="3" onclick="selectBRS(3)">Stage III</button>
+      <button class="brs-btn" data-stage="4" onclick="selectBRS(4)">Stage IV</button>
+      <button class="brs-btn" data-stage="5" onclick="selectBRS(5)">Stage V</button>
+      <button class="brs-btn" data-stage="6" onclick="selectBRS(6)">Stage VI</button>
     </div>
-    <div style="display:flex; align-items:center; justify-content:space-between;">
-      <div class="slider-val-box" id="los-val">30</div>
-      <div class="slider-point-note">Points: <span id="los-pts">1</span> / 1</div>
+    <div id="brs-def" style="margin-top:10px; font-size:12px; color:#444; line-height:1.55; background:#F4F8FC; border:1px solid #DCE7F2; border-radius:8px; padding:9px 11px; display:none;"></div>
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-top:10px;">
+      <div style="font-size:13px; color:#888;">Selected: <strong id="brs-stage-label" style="color:#111;">—</strong></div>
+      <div class="slider-point-note">Points: <span id="brs-pts">0</span> / 1</div>
     </div>
   </div>
 </div>
 
 <!-- Predictor 3: BBS -->
 <div class="card">
-  <div class="predictor-label">Predictor 3 / 5</div>
+  <div class="predictor-label">Predictor 3 / 7</div>
   <div class="predictor-name">Berg Balance Scale (BBS) score</div>
-  <div class="predictor-cutoff">Cut-off value: <span>16.0 / 56</span></div>
+  <div class="predictor-cutoff">Criterion for 1 point: <span>≥ 11 / 56</span></div>
   <div class="slider-wrap">
     <div class="slider-row">
       <span class="slider-lim">0</span>
@@ -265,9 +278,9 @@
 
 <!-- Predictor 4: MMSE -->
 <div class="card">
-  <div class="predictor-label">Predictor 4 / 5</div>
+  <div class="predictor-label">Predictor 4 / 7</div>
   <div class="predictor-name">Mini-Mental State Examination (MMSE) score</div>
-  <div class="predictor-cutoff">Cut-off value: <span>20.0 / 30</span></div>
+  <div class="predictor-cutoff">Criterion for 1 point: <span>≥ 20 / 30</span></div>
   <div class="slider-wrap">
     <div class="slider-row">
       <span class="slider-lim">0</span>
@@ -298,9 +311,9 @@
 
 <!-- Predictor 5: Motor-FIM -->
 <div class="card">
-  <div class="predictor-label">Predictor 5 / 5</div>
+  <div class="predictor-label">Predictor 5 / 7</div>
   <div class="predictor-name">Motor-FIM score</div>
-  <div class="predictor-cutoff">Cut-off value: <span>34.0 / 91</span></div>
+  <div class="predictor-cutoff">Criterion for 1 point: <span>≥ 34 / 91</span></div>
   <div class="slider-wrap">
     <div class="slider-row">
       <span class="slider-lim">13</span>
@@ -329,6 +342,57 @@
   </div>
 </div>
 
+<!-- Predictor 6: Cognitive FIM -->
+<div class="card">
+  <div class="predictor-label">Predictor 6 / 7</div>
+  <div class="predictor-name">Cognitive FIM score</div>
+  <div class="predictor-cutoff">Criterion for 1 point: <span>≥ 21 / 35</span></div>
+  <div class="slider-wrap">
+    <div class="slider-row">
+      <span class="slider-lim">5</span>
+      <input type="range" id="cfim-slider" min="5" max="35" step="1" value="22" oninput="updateCFIM(this.value)">
+      <span class="slider-lim">35</span>
+    </div>
+    <div style="display:flex; align-items:center; justify-content:space-between;">
+      <div class="slider-val-box" id="cfim-val">22</div>
+      <div class="slider-point-note">Points: <span id="cfim-pts">1</span> / 1</div>
+    </div>
+  </div>
+  <div class="helper-toggle" id="cfim-toggle" onclick="toggleHelper('cfim')">
+    <span>Unsure of the Cognitive FIM score? Score it item by item</span><span class="arrow">▼</span>
+  </div>
+  <div class="helper-box" id="cfim-helper">
+    <div class="scoring-note">
+      <strong>Scoring guide:</strong> For each of the 5 cognitive items, select the level (1 Total assistance – 7 Complete independence) that best reflects the patient's performance.
+    </div>
+    <div class="item-grid" id="cfim-item-grid"></div>
+    <div class="helper-total-row">
+      <span class="helper-total-label">Cognitive FIM total</span>
+      <span class="helper-total-val" id="cfim-helper-total">5 / 35</span>
+    </div>
+    <button class="apply-btn" onclick="applyCFIM()">Apply this Cognitive FIM score to the calculator</button>
+  </div>
+</div>
+
+<!-- Predictor 7: Serum Albumin -->
+<div class="card">
+  <div class="predictor-label">Predictor 7 / 7</div>
+  <div class="predictor-name">Serum albumin</div>
+  <div class="predictor-cutoff">Criterion for 1 point: <span>≥ 3.7 g/dL</span></div>
+  <div class="slider-wrap">
+    <div class="slider-row">
+      <span class="slider-lim">1.5</span>
+      <input type="range" id="alb-slider" min="1.5" max="5.5" step="0.1" value="3.8" oninput="updateAlb(this.value)">
+      <span class="slider-lim">5.5</span>
+    </div>
+    <div style="display:flex; align-items:center; justify-content:space-between;">
+      <div class="slider-val-box" id="alb-val" style="font-size:20px;">3.8</div>
+      <div class="slider-point-note">Points: <span id="alb-pts">1</span> / 1</div>
+    </div>
+    <div style="font-size:12px; color:#888; margin-top:2px; text-align:right;">g/dL</div>
+  </div>
+</div>
+
 <!-- Result -->
 <div class="result-card">
   <div class="result-header">
@@ -336,7 +400,7 @@
     <div class="reset-link" onclick="resetAll()">Reset</div>
   </div>
   <div class="score-display" id="score-display">0</div>
-  <div class="score-unit" id="score-unit">/ 5 points</div>
+  <div class="score-unit" id="score-unit">/ 7 points</div>
   <div class="bar-track" id="bar-track"><div class="bar-fill" id="bar-fill"></div></div>
   <div class="prob-highlight">
     <div class="prob-value" id="prob-display" style="color:#185FA5;">—</div>
@@ -347,12 +411,14 @@
   </div>
   <div class="interp-text" id="interp-text"></div>
   <div class="interp-sub" id="interp-sub"></div>
-  <div class="breakdown" id="breakdown">
+  <div class="breakdown" id="breakdown" style="grid-template-columns:repeat(7,1fr);">
     <div class="bd-item"><div class="bd-label">Age</div><div class="bd-val" id="bd-age">0</div></div>
-    <div class="bd-item"><div class="bd-label">Acute LOS</div><div class="bd-val" id="bd-los">0</div></div>
+    <div class="bd-item"><div class="bd-label">BRS-LE</div><div class="bd-val" id="bd-brs">0</div></div>
     <div class="bd-item"><div class="bd-label">BBS</div><div class="bd-val" id="bd-bbs">0</div></div>
     <div class="bd-item"><div class="bd-label">MMSE</div><div class="bd-val" id="bd-mmse">0</div></div>
     <div class="bd-item"><div class="bd-label">Motor-FIM</div><div class="bd-val" id="bd-fim">0</div></div>
+    <div class="bd-item"><div class="bd-label">Cog-FIM</div><div class="bd-val" id="bd-cfim">0</div></div>
+    <div class="bd-item"><div class="bd-label">Albumin</div><div class="bd-val" id="bd-alb">0</div></div>
   </div>
 </div>
 
@@ -376,34 +442,51 @@
 
 <div class="reference-card">
   <div class="reference-title">Source instruments</div>
+  <p><strong>Brunnstrom Recovery Stage (BRS):</strong> Brunnstrom S. Movement Therapy in Hemiplegia: A Neurophysiological Approach. New York: Harper &amp; Row; 1970.</p>
   <p><strong>Berg Balance Scale (BBS):</strong> Berg K, Wood-Dauphinee S, Williams JI, Gayton D. Measuring balance in the elderly: preliminary development of an instrument. <em>Physiotherapy Canada.</em> 1989;41(6):304–311.</p>
   <p><strong>Mini-Mental State Examination (MMSE):</strong> Folstein MF, Folstein SE, McHugh PR. "Mini-mental state": a practical method for grading the cognitive state of patients for the clinician. <em>J Psychiatr Res.</em> 1975;12(3):189–198.</p>
-  <p><strong>Functional Independence Measure (FIM):</strong> Keith RA, Granger CV, Hamilton BB, Sherwin FS. The functional independence measure: a new tool for rehabilitation. <em>Adv Clin Rehabil.</em> 1987;1:6–18.</p>
+  <p><strong>Functional Independence Measure (FIM — Motor &amp; Cognitive):</strong> Keith RA, Granger CV, Hamilton BB, Sherwin FS. The functional independence measure: a new tool for rehabilitation. <em>Adv Clin Rehabil.</em> 1987;1:6–18.</p>
 </div>
 
 <div class="footnote">
-  <strong>Note:</strong> This calculator applies a simple additive scoring model based on the cut-off values above. One point is assigned when age and length of acute hospital stay are below their respective cut-offs, and when BBS, MMSE, and Motor-FIM are at or above their respective cut-offs. This tool is intended for educational and research reference only and does not replace clinical judgment by the treating physician and rehabilitation team.
+  <strong>Note:</strong> This calculator applies a simple additive scoring model based on the criteria above. One point is assigned for age &lt; 75 years, BRS lower extremity Stage IV–VI, BBS ≥ 11, MMSE ≥ 20, Motor-FIM ≥ 34, Cognitive FIM ≥ 21, and serum albumin ≥ 3.7 g/dL (total score 0–7). Predicted probabilities are derived from Kaplan–Meier estimates at 180 days. This tool is intended for educational and research reference only and does not replace clinical judgment by the treating physician and rehabilitation team.
 </div>
 
 <script>
-  const state = { age: 0, los: 1, bbs: 1, mmse: 1, fim: 1 };
+  const state = { age: 0, brs: 0, bbs: 1, mmse: 1, fim: 1, cfim: 1, alb: 1 };
 
-  /* ===================== Predictor sliders ===================== */
+  /* ===================== Predictor update functions ===================== */
   function updateAge(v) {
     document.getElementById('age-val').textContent = v;
-    state.age = (Number(v) < 73) ? 1 : 0;
+    state.age = (Number(v) < 75) ? 1 : 0;
     document.getElementById('age-pts').textContent = state.age;
     updateScore();
   }
-  function updateLOS(v) {
-    document.getElementById('los-val').textContent = v;
-    state.los = (Number(v) < 37) ? 1 : 0;
-    document.getElementById('los-pts').textContent = state.los;
+
+  /* BRS lower extremity */
+  const brsDefinitions = {
+    1: 'Stage I — Flaccidity; no voluntary movement.',
+    2: 'Stage II — Appearance of basic limb synergies; spasticity begins to develop.',
+    3: 'Stage III — Voluntary movement possible only in synergy patterns; spasticity peaks.',
+    4: 'Stage IV — Synergy patterns begin to break; movements partly independent of synergy (e.g., knee flexion beyond 90° in sitting, ankle dorsiflexion in sitting).',
+    5: 'Stage V — Independence from synergy patterns; more isolated joint movements possible (e.g., knee flexion with hip extended in standing, isolated ankle dorsiflexion).',
+    6: 'Stage VI — Isolated joint movements possible with near-normal coordination; spasticity absent or minimal.'
+  };
+  function selectBRS(stage) {
+    document.querySelectorAll('.brs-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('.brs-btn[data-stage="' + stage + '"]').classList.add('active');
+    state.brs = (stage >= 4) ? 1 : 0;
+    document.getElementById('brs-pts').textContent = state.brs;
+    document.getElementById('brs-stage-label').textContent = 'Stage ' + ['I','II','III','IV','V','VI'][stage-1];
+    const defEl = document.getElementById('brs-def');
+    defEl.textContent = brsDefinitions[stage];
+    defEl.style.display = 'block';
     updateScore();
   }
+
   function updateBBS(v) {
     document.getElementById('bbs-val').textContent = v;
-    state.bbs = (Number(v) >= 16) ? 1 : 0;
+    state.bbs = (Number(v) >= 11) ? 1 : 0;
     document.getElementById('bbs-pts').textContent = state.bbs;
     updateScore();
   }
@@ -419,6 +502,18 @@
     document.getElementById('fim-pts').textContent = state.fim;
     updateScore();
   }
+  function updateCFIM(v) {
+    document.getElementById('cfim-val').textContent = v;
+    state.cfim = (Number(v) >= 21) ? 1 : 0;
+    document.getElementById('cfim-pts').textContent = state.cfim;
+    updateScore();
+  }
+  function updateAlb(v) {
+    document.getElementById('alb-val').textContent = Number(v).toFixed(1);
+    state.alb = (Number(v) >= 3.7) ? 1 : 0;
+    document.getElementById('alb-pts').textContent = state.alb;
+    updateScore();
+  }
 
   function toggleHelper(type) {
     const box = document.getElementById(type + '-helper');
@@ -428,14 +523,16 @@
     toggle.classList.toggle('open', !isOpen);
   }
 
-  /* Predicted probability lookup table */
+  /* Predicted probability lookup table — Kaplan–Meier cumulative at 180 days */
   const probData = [
-    { score: 0, prob: 2.2,   group: 'Very low',  color: '#C0392B' },
-    { score: 1, prob: 6.0,   group: 'Low',       color: '#C0392B' },
-    { score: 2, prob: 29.7,  group: 'Moderate',  color: '#D07000' },
-    { score: 3, prob: 71.1,  group: 'Moderate',  color: '#D07000' },
-    { score: 4, prob: 92.5,  group: 'High',      color: '#0F6E56' },
-    { score: 5, prob: 100.0, group: 'Very high', color: '#0F6E56' },
+    { score: 0, prob: 0.0,   group: 'Very low',  color: '#C0392B' },
+    { score: 1, prob: 2.5,   group: 'Very low',  color: '#C0392B' },
+    { score: 2, prob: 11.8,  group: 'Low',       color: '#C0392B' },
+    { score: 3, prob: 33.8,  group: 'Moderate',  color: '#D07000' },
+    { score: 4, prob: 59.7,  group: 'Moderate',  color: '#D07000' },
+    { score: 5, prob: 76.8,  group: 'High',      color: '#0F6E56' },
+    { score: 6, prob: 93.5,  group: 'High',      color: '#0F6E56' },
+    { score: 7, prob: 97.9,  group: 'Very high', color: '#0F6E56' },
   ];
 
   function buildProbTable() {
@@ -454,8 +551,8 @@
   }
 
   function updateScore() {
-    const total = state.age + state.los + state.bbs + state.mmse + state.fim;
-    const maxScore = 5;
+    const total = state.age + state.brs + state.bbs + state.mmse + state.fim + state.cfim + state.alb;
+    const maxScore = 7;
 
     document.getElementById('score-display').textContent = total;
 
@@ -465,10 +562,10 @@
 
     const d = probData[total];
     let interp, sub;
-    if (total <= 1) {
+    if (total <= 2) {
       interp = 'Lower likelihood of independent walking';
       sub = 'Achievement of independent walking within 180 days is less likely. Intensive rehabilitation and multidisciplinary team intervention are recommended.';
-    } else if (total <= 3) {
+    } else if (total <= 4) {
       interp = 'Moderate likelihood of independent walking';
       sub = 'Set clear rehabilitation goals and perform regular reassessment throughout the admission.';
     } else {
@@ -487,10 +584,12 @@
     document.getElementById('interp-sub').textContent = sub;
 
     document.getElementById('bd-age').textContent = state.age + ' pt';
-    document.getElementById('bd-los').textContent = state.los + ' pt';
+    document.getElementById('bd-brs').textContent = state.brs + ' pt';
     document.getElementById('bd-bbs').textContent = state.bbs + ' pt';
     document.getElementById('bd-mmse').textContent = state.mmse + ' pt';
     document.getElementById('bd-fim').textContent = state.fim + ' pt';
+    document.getElementById('bd-cfim').textContent = state.cfim + ' pt';
+    document.getElementById('bd-alb').textContent = state.alb + ' pt';
 
     /* Highlight active row in table */
     probData.forEach(row => {
@@ -516,10 +615,15 @@
 
   function resetAll() {
     document.getElementById('age-slider').value = 75; updateAge(75);
-    document.getElementById('los-slider').value = 30; updateLOS(30);
+    document.querySelectorAll('.brs-btn').forEach(b => b.classList.remove('active'));
+    state.brs = 0; document.getElementById('brs-pts').textContent = 0;
+    document.getElementById('brs-stage-label').textContent = '—';
+    document.getElementById('brs-def').style.display = 'none';
     document.getElementById('bbs-slider').value = 20; updateBBS(20);
     document.getElementById('mmse-slider').value = 24; updateMMSE(24);
     document.getElementById('fim-slider').value = 40; updateFIM(40);
+    document.getElementById('cfim-slider').value = 22; updateCFIM(22);
+    document.getElementById('alb-slider').value = 3.8; updateAlb(3.8);
     bbsScores.fill(0);
     document.getElementById('bbs-item-grid').innerHTML = '';
     buildBBSHelper();
@@ -529,6 +633,10 @@
     fimScores.fill(1);
     document.getElementById('fim-item-grid').innerHTML = '';
     buildFIMHelper();
+    cfimScores.fill(1);
+    document.getElementById('cfim-item-grid').innerHTML = '';
+    buildCFIMHelper();
+    updateScore();
   }
 
   /* ===================== Generic helper builder ===================== */
@@ -729,10 +837,50 @@
     toggleHelper('fim');
   }
 
+  /* ===================== Cognitive FIM item-by-item scoring ===================== */
+  const cfimLevels = {
+    7: 'Complete independence — performs safely and in a timely manner without assistance.',
+    6: 'Modified independence — requires more time, uses a device, or has safety concerns, but no assistance needed.',
+    5: 'Supervision/setup — requires standby supervision, cueing, or setup; no hands-on assistance.',
+    4: 'Minimal assistance — patient performs 75% or more of the task.',
+    3: 'Moderate assistance — patient performs 50%–74% of the task.',
+    2: 'Maximal assistance — patient performs 25%–49% of the task.',
+    1: 'Total assistance — patient performs less than 25% of the task.'
+  };
+  const cfimItems = [
+    { task: 'Comprehension', min: 1, max: 7,
+      instruction: 'Assess ability to understand verbal or written communication.',
+      levels: cfimLevels },
+    { task: 'Expression', min: 1, max: 7,
+      instruction: 'Assess ability to express needs verbally or non-verbally.',
+      levels: cfimLevels },
+    { task: 'Social interaction', min: 1, max: 7,
+      instruction: 'Assess ability to participate appropriately in social situations during therapy and daily activities.',
+      levels: cfimLevels },
+    { task: 'Problem solving', min: 1, max: 7,
+      instruction: 'Assess ability to solve problems related to financial, social, and personal needs.',
+      levels: cfimLevels },
+    { task: 'Memory', min: 1, max: 7,
+      instruction: 'Assess ability to recognize and remember daily information (people, routines, requests).',
+      levels: cfimLevels },
+  ];
+  const cfimScores = new Array(cfimItems.length).fill(1);
+
+  function buildCFIMHelper() {
+    buildScoredHelper({ gridId: 'cfim-item-grid', items: cfimItems, scoresArray: cfimScores, totalId: 'cfim-helper-total', totalMax: 35 });
+  }
+  function applyCFIM() {
+    const total = cfimScores.reduce((a, b) => a + b, 0);
+    document.getElementById('cfim-slider').value = total;
+    updateCFIM(total);
+    toggleHelper('cfim');
+  }
+
   /* ===================== Init ===================== */
   buildBBSHelper();
   buildMMSEHelper();
   buildFIMHelper();
+  buildCFIMHelper();
   buildProbTable();
   updateScore();
 </script>
